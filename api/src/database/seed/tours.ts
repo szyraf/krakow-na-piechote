@@ -1,0 +1,113 @@
+import type { StoredTour } from '../tables';
+
+// The order of stops is the order of the walk.
+export const tours: StoredTour[] = [
+  {
+    slug: 'droga-krolewska',
+    name: 'Droga Królewska',
+    audience: 'Pierwszy raz w Krakowie',
+    description: 'Dawna trasa orszaków koronacyjnych: od Barbakanu przez Rynek Główny i ulicę Grodzką na Wawel.',
+    stops: [
+      'barbakan',
+      'brama-florianska',
+      'bazylika-mariacka',
+      'rynek-glowny',
+      'sukiennice',
+      'kosciol-piotra-i-pawla',
+      'katedra-wawelska',
+      'dziedziniec-arkadowy',
+    ],
+  },
+  {
+    slug: 'wawel-w-pol-dnia',
+    name: 'Wawel w pół dnia',
+    audience: 'Dla lubiących historię',
+    description: 'Najważniejsze miejsca wzgórza wawelskiego w jednym przejściu, z zejściem Smoczą Jamą nad Wisłę.',
+    stops: [
+      'dziedziniec-arkadowy',
+      'komnaty-krolewskie',
+      'skarbiec-i-zbrojownia',
+      'katedra-wawelska',
+      'smocza-jama',
+      'bulwary-wislane',
+    ],
+  },
+  {
+    slug: 'krakow-z-dziecmi',
+    name: 'Kraków z dziećmi',
+    audience: 'Rodziny z dziećmi',
+    description: 'Krótkie odcinki i miejsca, w których dzieci mogą czegoś dotknąć, zejść pod ziemię albo pobiegać.',
+    stops: ['rynek-glowny', 'podziemia-rynku', 'smocza-jama', 'bulwary-wislane', 'muzeum-inzynierii', 'kladka-bernatka'],
+  },
+  {
+    slug: 'kazimierz-i-podgorze',
+    name: 'Kazimierz i Podgórze',
+    audience: 'Historia żydowskiego Krakowa',
+    description: 'Synagogi Kazimierza, kładka nad Wisłą i miejsca pamięci dawnego getta w Podgórzu.',
+    stops: [
+      'synagoga-stara',
+      'synagoga-remuh',
+      'kazimierz-plac-nowy',
+      'kladka-bernatka',
+      'plac-bohaterow-getta',
+      'fabryka-schindlera',
+    ],
+  },
+  {
+    slug: 'krakow-w-deszczu',
+    name: 'Kraków w deszczu',
+    audience: 'Na złą pogodę',
+    description: 'Zwiedzanie pod dachem: podziemia, galeria, kościół i dwa muzea.',
+    stops: ['podziemia-rynku', 'sukiennice', 'bazylika-mariacka', 'collegium-maius', 'muzeum-narodowe'],
+  },
+  {
+    slug: 'widoki-nad-wisla',
+    name: 'Widoki nad Wisłą',
+    audience: 'Spacer z panoramą',
+    description: 'Spacer bulwarami i kładką do najstarszego krakowskiego kopca z widokiem na miasto.',
+    stops: ['bulwary-wislane', 'kladka-bernatka', 'kopiec-krakusa'],
+  },
+  {
+    slug: 'krakow-bez-barier',
+    name: 'Kraków bez barier',
+    audience: 'Dla osób na wózku',
+    description:
+      'Tylko miejsca z potwierdzonym dostępem dla wózków. Dostępność to dane demonstracyjne, potwierdź ją przed wyjściem.',
+    stops: [
+      'rynek-glowny',
+      'planty',
+      'podziemia-rynku',
+      'bulwary-wislane',
+      'kazimierz-plac-nowy',
+      'plac-bohaterow-getta',
+    ],
+  },
+  {
+    slug: 'synagogi-kazimierza',
+    name: 'Synagogi Kazimierza',
+    audience: 'Kultura żydowska',
+    description: 'Cztery synagogi dawnego żydowskiego miasta, muzeum fotografii i plac Nowy w jednym krótkim przejściu.',
+    stops: [
+      'muzeum-galicja',
+      'synagoga-stara',
+      'synagoga-remuh',
+      'synagoga-izaaka',
+      'kazimierz-plac-nowy',
+      'synagoga-tempel',
+    ],
+  },
+  {
+    slug: 'podgorze-czas-wojny',
+    name: 'Podgórze w czasie wojny',
+    audience: 'Historia II wojny światowej',
+    description: 'Od placu dawnego getta przez aptekę Pankiewicza i fabrykę Schindlera do terenu obozu Plaszow.',
+    stops: ['plac-bohaterow-getta', 'apteka-pod-orlem', 'fabryka-schindlera', 'kopiec-krakusa', 'kl-plaszow'],
+  },
+  {
+    slug: 'nowa-huta-spacer',
+    name: 'Spacer po Nowej Hucie',
+    audience: 'Architektura PRL-u',
+    description: 'Od kościoła Arka Pana przez Plac Centralny do opactwa w Mogile i Kopca Wandy.',
+    stops: ['arka-pana', 'nowa-huta', 'opactwo-mogila', 'kopiec-wandy'],
+  },
+];

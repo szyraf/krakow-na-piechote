@@ -1,0 +1,16 @@
+{
+  "name": "krakow-na-piechote",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup": "npm install && npm --prefix api install && npm --prefix web install",
+    "dev": "concurrently -n api,web -c yellow,cyan \"npm --prefix api run dev\" \"npm --prefix web run dev\"",
+    "test": "npm --prefix api test",
+    "build": "npm --prefix api run build && npm --prefix web run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

@@ -1,0 +1,293 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* Dark only. Pure black base, one accent: the gold of the Sigismund Chapel dome. */
+:root {
+  /* Font files come from the @fontsource-variable packages imported in app/layout.tsx. */
+  --font-display: "Fraunces Variable";
+  --font-body: "Source Sans 3 Variable", system-ui, sans-serif;
+  --background: #000000;
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.14 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.8 0.12 82);
+  --primary-foreground: oklch(0.12 0 0);
+  --secondary: oklch(0.2 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.2 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --accent: oklch(0.24 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.72 0.17 25);
+  --success: oklch(0.78 0.14 150);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.8 0.12 82);
+  --radius: 0.5rem;
+
+  /* Shell heights. Pages that fill the screen (the map) subtract both. */
+  --header-h: 3rem;
+  --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 3.5rem;
+    --nav-h: 0px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), Georgia, serif;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.25rem);
+    line-height: 1.15;
+  }
+  h2 {
+    font-size: clamp(1.25rem, 3vw, 1.5rem);
+    line-height: 1.2;
+  }
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [id] {
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+  /* iOS zooms the page when a focused field has text smaller than 16px. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Horizontal card strips scroll without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safari keeps focus on the inner parts of a date field and does not report :focus-visible on the field itself. */
+input[type="date"]:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+/* Native <dialog>: components/modal.tsx */
+dialog.modal {
+  margin: auto;
+  width: 100%;
+  max-width: min(32rem, calc(100vw - 2rem));
+  max-height: 85svh;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--popover-foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+}
+dialog.modal::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+@media (max-width: 639px) {
+  dialog.modal-sheet {
+    margin: auto 0 0;
+    max-width: 100vw;
+    border-radius: 1rem 1rem 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Map: components/places-map.tsx. Selectors include .leaflet-container so they win over Leaflet's own sheet. */
+.map-root {
+  isolation: isolate; /* keeps Leaflet's z-indexes below the page navigation */
+}
+.map-root.leaflet-container {
+  background: var(--card);
+  font-family: inherit;
+}
+/* OpenStreetMap has no dark tiles without an API key: the light ones are inverted to match the theme. */
+.map-root.leaflet-container .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+.map-root.leaflet-container .pin-wrap {
+  background: none;
+  border: 0;
+}
+/* Numbered pin. The same number is shown next to the place on the list: the app's identity mark. */
+.pin {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #000;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+  text-align: center;
+  transition: transform 0.15s;
+}
+.pin-muted {
+  background: var(--foreground);
+}
+.pin-selected {
+  transform: scale(1.4);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+/* A pin that would cover an earlier one shrinks to a dot until the map is zoomed in: components/places-map.tsx */
+.pin-small .pin {
+  color: transparent;
+  transform: scale(0.4);
+}
+.pin-me {
+  width: 18px;
+  height: 18px;
+  margin: 6px;
+  border: 3px solid var(--primary);
+  background: var(--foreground);
+}
+.map-root.leaflet-container .route-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-opacity: 0.9;
+  stroke-dasharray: 8 8;
+}
+.map-root.leaflet-container .leaflet-popup-content-wrapper,
+.map-root.leaflet-container .leaflet-popup-tip {
+  color: var(--popover-foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.map-root.leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: var(--radius);
+}
+.map-root.leaflet-container .leaflet-popup-content {
+  margin: 10px;
+  font-size: 1rem;
+}
+.map-root.leaflet-container .leaflet-popup-content img {
+  display: block;
+  width: 220px;
+  height: 140px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.map-root.leaflet-container .leaflet-popup-content a {
+  color: var(--foreground);
+  font-family: var(--font-display), Georgia, serif;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 3px;
+}
+.map-root.leaflet-container a.leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+  font-size: 22px;
+  line-height: 30px;
+}
+.map-root.leaflet-container .leaflet-bar {
+  border: 1px solid var(--border);
+}
+.map-root.leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+  background: var(--card);
+  border-color: var(--border);
+  line-height: 44px;
+}
+.map-root.leaflet-container .leaflet-bar a:hover {
+  background: var(--accent);
+}
+.map-root.leaflet-container .leaflet-control-attribution {
+  color: var(--muted-foreground);
+  background: rgb(0 0 0 / 0.8);
+}
+.map-root.leaflet-container .leaflet-control-attribution a {
+  color: var(--foreground);
+}

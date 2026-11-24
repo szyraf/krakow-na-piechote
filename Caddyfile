@@ -1,0 +1,18 @@
+{
+	servers {
+		# A web server in front of this one on the same machine (nginx) passes the visitor's address and protocol.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The app lives under BASE_PATH (for example /krakow). A request that comes without it gets it added.
+	# With an empty BASE_PATH the matcher matches nothing.
+	route {
+		@outside not path {$BASE_PATH} {$BASE_PATH}/*
+		rewrite @outside {$BASE_PATH}{uri}
+		reverse_proxy web:3000
+	}
+}

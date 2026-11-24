@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+api/data/
+# Settings of one machine or server: addresses, passwords.
+.env*
+!.env.example
+# Local only: notes, slides, files written by tools.
+tmp/
+prezentacja/
+web/AGENTS.md
+web/next-env.d.ts
