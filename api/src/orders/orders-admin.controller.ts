@@ -1,23 +1,21 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../auth/guards';
-import { GetSalesSummaryHandler } from './handlers/get-sales-summary.handler';
-import { ListAdminOrdersHandler } from './handlers/list-admin-orders.handler';
+import { Mediator } from '../mediator/mediator';
+import { GetSalesSummaryQuery } from './handlers/get-sales-summary.handler';
+import { ListAdminOrdersQuery } from './handlers/list-admin-orders.handler';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class OrdersAdminController {
-  constructor(
-    private readonly getSalesSummary: GetSalesSummaryHandler,
-    private readonly listAdminOrders: ListAdminOrdersHandler,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Get('summary')
   summary() {
-    return this.getSalesSummary.execute();
+    return this.mediator.send(new GetSalesSummaryQuery());
   }
 
   @Get('orders')
   orders() {
-    return this.listAdminOrders.execute();
+    return this.mediator.send(new ListAdminOrdersQuery());
   }
 }

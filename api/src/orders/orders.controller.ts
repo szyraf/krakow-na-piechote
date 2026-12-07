@@ -3,11 +3,12 @@ import { z } from 'zod';
 import type { User } from '../auth/auth.contract';
 import { AuthGuard, CurrentUser } from '../auth/guards';
 import { parse, zDate } from '../common';
-import { CancelOrderHandler } from './handlers/cancel-order.handler';
-import { CheckTicketHandler } from './handlers/check-ticket.handler';
-import { GetOrderHandler } from './handlers/get-order.handler';
-import { ListOrdersHandler } from './handlers/list-orders.handler';
-import { PlaceOrderHandler } from './handlers/place-order.handler';
+import { Mediator } from '../mediator/mediator';
+import { CancelOrderCommand } from './handlers/cancel-order.handler';
+import { CheckTicketQuery } from './handlers/check-ticket.handler';
+import { GetOrderQuery } from './handlers/get-order.handler';
+import { ListOrdersQuery } from './handlers/list-orders.handler';
+import { PlaceOrderCommand } from './handlers/place-order.handler';
 
 const ticketItem = z.object({
   type: z.literal('ticket'),
@@ -36,42 +37,36 @@ const orderSchema = z.object({
 
 @Controller('orders')
 export class OrdersController {
-  constructor(
-    private readonly placeOrder: PlaceOrderHandler,
-    private readonly listOrders: ListOrdersHandler,
-    private readonly getOrder: GetOrderHandler,
-    private readonly cancelOrder: CancelOrderHandler,
-    private readonly checkTicketCode: CheckTicketHandler,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Post()
   @UseGuards(AuthGuard)
   create(@CurrentUser() user: User, @Body() body: unknown) {
-    return this.placeOrder.execute(user.id, parse(orderSchema, body));
+    return this.mediator.send(new PlaceOrderCommand(user.id, parse(orderSchema, body)));
   }
 
   @Get()
   @UseGuards(AuthGuard)
   list(@CurrentUser() user: User) {
-    return this.listOrders.execute(user.id);
+    return this.mediator.send(new ListOrdersQuery(user.id));
   }
 
   // Public (the QR code on a ticket leads here) and declared before ':id', otherwise "ticket" would be read as an id.
   @Get('ticket/:code')
   checkTicket(@Param('code') code: string) {
-    return this.checkTicketCode.execute(code);
+    return this.mediator.send(new CheckTicketQuery(code));
   }
 
   @Get(':id')
   @UseGuards(AuthGuard)
   get(@CurrentUser() user: User, @Param('id') id: string) {
-    return this.getOrder.execute(user.id, id);
+    return this.mediator.send(new GetOrderQuery(user.id, id));
   }
 
   @Post(':id/cancel')
   @HttpCode(200)
   @UseGuards(AuthGuard)
   cancel(@CurrentUser() user: User, @Param('id') id: string) {
-    return this.cancelOrder.execute(user.id, id);
+    return this.mediator.send(new CancelOrderCommand(user.id, id));
   }
 }

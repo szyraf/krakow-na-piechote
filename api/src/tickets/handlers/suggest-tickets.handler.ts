@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { AttractionCatalog } from '../../attractions/attraction-catalog';
+import { FindAttractionQuery } from '../../attractions/handlers/find-attraction.handler';
 import type { StoredOffer } from '../../database/tables';
+import { Handles, Mediator, Request, type RequestHandler } from '../../mediator/mediator';
 import type { IsoDate, Money } from '../../shared.contract';
 import { blockedOn, FREE } from '../availability';
 import { OfferCatalog } from '../offer-catalog';
@@ -12,14 +13,24 @@ const REDUCED_FROM_AGE = 7;
 const zl = (amount: Money) => `${(amount / 100).toFixed(2).replace('.', ',')} zł`;
 
 /** Picks the cheapest set of tickets for a group, one visit at a time. */
-@Injectable()
-export class SuggestTicketsHandler {
+export class SuggestTicketsQuery extends Request<TicketSuggestion> {
   constructor(
-    private readonly attractions: AttractionCatalog,
+    readonly group: Group,
+    readonly visits: { slug: string; date: IsoDate }[],
+  ) {
+    super();
+  }
+}
+
+@Injectable()
+@Handles(SuggestTicketsQuery)
+export class SuggestTicketsHandler implements RequestHandler<SuggestTicketsQuery> {
+  constructor(
+    private readonly mediator: Mediator,
     private readonly offers: OfferCatalog,
   ) {}
 
-  execute(group: Group, visits: { slug: string; date: IsoDate }[]): TicketSuggestion {
+  execute({ group, visits }: SuggestTicketsQuery): TicketSuggestion {
     const adults = group.adults;
     const children = group.childrenAges.filter((age) => age >= REDUCED_FROM_AGE).length;
     const lines: SuggestedLine[] = [];
@@ -27,7 +38,7 @@ export class SuggestTicketsHandler {
     const price = (offer: StoredOffer) => this.offers.priceOf(offer);
 
     for (const { slug, date } of visits) {
-      const attraction = this.attractions.find(slug);
+      const attraction = this.mediator.send(new FindAttractionQuery(slug));
       if (!attraction) continue;
       const blocked = blockedOn(attraction, date);
       if (blocked === FREE) notes.push(`${attraction.name}: w tym dniu wstęp bezpłatny`);

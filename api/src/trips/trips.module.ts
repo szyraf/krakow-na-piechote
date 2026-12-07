@@ -1,7 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AttractionsModule } from '../attractions/attractions.module';
-import { AuthModule } from '../auth/auth.module';
-import { PlannerModule } from '../planner/planner.module';
 import { CreateTripHandler } from './handlers/create-trip.handler';
 import { DeleteTripHandler } from './handlers/delete-trip.handler';
 import { GetSharedTripHandler } from './handlers/get-shared-trip.handler';
@@ -12,7 +9,6 @@ import { TripRows } from './trip-rows';
 import { TripsController } from './trips.controller';
 
 @Module({
-  imports: [AuthModule, PlannerModule, AttractionsModule],
   controllers: [TripsController],
   providers: [
     TripRows,

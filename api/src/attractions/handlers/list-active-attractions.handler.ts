@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import { AttractionCatalog } from '../attraction-catalog';
 import type { Attraction } from '../attractions.contract';
 
-/** Every attraction on offer, parts of complexes included: for pickers and the map. */
+/** Every attraction on offer in data order, parts of complexes included. */
+export class ListActiveAttractionsQuery extends Request<Attraction[]> {}
+
 @Injectable()
-export class ListActiveAttractionsHandler {
+@Handles(ListActiveAttractionsQuery)
+export class ListActiveAttractionsHandler implements RequestHandler<ListActiveAttractionsQuery> {
   constructor(private readonly catalog: AttractionCatalog) {}
 
   execute(): Attraction[] {

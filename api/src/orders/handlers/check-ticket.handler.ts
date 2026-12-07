@@ -1,13 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import type { TicketCheck } from '../orders.contract';
 
 /** Public: the QR code on a ticket leads here. */
+export class CheckTicketQuery extends Request<TicketCheck> {
+  constructor(readonly code: string) {
+    super();
+  }
+}
+
 @Injectable()
-export class CheckTicketHandler {
+@Handles(CheckTicketQuery)
+export class CheckTicketHandler implements RequestHandler<CheckTicketQuery> {
   constructor(private readonly db: DatabaseService) {}
 
-  execute(code: string): TicketCheck {
+  execute({ code }: CheckTicketQuery): TicketCheck {
     for (const order of this.db.data.orders) {
       const ticket = order.tickets.find((t) => t.code === code);
       if (ticket)

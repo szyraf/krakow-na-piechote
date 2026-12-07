@@ -1,19 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { AttractionCatalog } from '../../attractions/attraction-catalog';
+import { FindAttractionQuery } from '../../attractions/handlers/find-attraction.handler';
 import { DatabaseService } from '../../database/database.service';
-import { OfferCatalog } from '../../tickets/offer-catalog';
+import { Handles, Mediator, Request, type RequestHandler } from '../../mediator/mediator';
 import { costOf } from '../order-rows';
 import type { AdminSummary } from '../orders.contract';
 
 const INSURANCE_ROW = 'Ubezpieczenia';
 
 /** Sales result. Only paid orders count: a failed or cancelled order brought no money. */
+export class GetSalesSummaryQuery extends Request<AdminSummary> {}
+
 @Injectable()
-export class GetSalesSummaryHandler {
+@Handles(GetSalesSummaryQuery)
+export class GetSalesSummaryHandler implements RequestHandler<GetSalesSummaryQuery> {
   constructor(
     private readonly db: DatabaseService,
-    private readonly attractions: AttractionCatalog,
-    private readonly offers: OfferCatalog,
+    private readonly mediator: Mediator,
   ) {}
 
   execute(): AdminSummary {
@@ -22,7 +24,7 @@ export class GetSalesSummaryHandler {
     const rows = new Map<string, AdminSummary['byAttraction'][number]>();
     for (const line of paid.flatMap((o) => o.lines)) {
       const name = line.attractionSlug
-        ? (this.attractions.find(line.attractionSlug)?.name ?? line.attractionSlug)
+        ? (this.mediator.send(new FindAttractionQuery(line.attractionSlug))?.name ?? line.attractionSlug)
         : INSURANCE_ROW;
       const row = rows.get(name) ?? { name, tickets: 0, revenue: 0, profit: 0 };
       row.tickets += line.qty;
@@ -39,7 +41,7 @@ export class GetSalesSummaryHandler {
       revenue,
       cost,
       profit: revenue - cost,
-      markupPercent: this.offers.markup(),
+      markupPercent: this.db.data.settings.markupPercent,
       byAttraction: [...rows.values()].sort((a, b) => b.revenue - a.revenue),
     };
   }

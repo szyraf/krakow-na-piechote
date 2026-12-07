@@ -8,14 +8,16 @@ import { GetUserNameHandler } from './handlers/get-user-name.handler';
 import { LoginHandler } from './handlers/login.handler';
 import { LogoutHandler } from './handlers/logout.handler';
 import { RegisterHandler } from './handlers/register.handler';
-import { StartSessionHandler } from './handlers/start-session.handler';
 import { UpgradeGuestHandler } from './handlers/upgrade-guest.handler';
+import { Sessions } from './sessions';
 
+// Other modules reach this one only through the mediator: FindSessionUserQuery (guards, optional viewer),
+// GetUserNameQuery (authors and order owners) and EnsureSeedUsersCommand (data reset).
 @Module({
   controllers: [AuthController],
   providers: [
     Accounts,
-    StartSessionHandler,
+    Sessions,
     CreateGuestHandler,
     RegisterHandler,
     LoginHandler,
@@ -24,11 +26,6 @@ import { UpgradeGuestHandler } from './handlers/upgrade-guest.handler';
     FindSessionUserHandler,
     EnsureSeedUsersHandler,
     GetUserNameHandler,
-  ],
-  exports: [
-    FindSessionUserHandler, // AuthGuard and AdminGuard in other modules, optional viewer of reviews
-    GetUserNameHandler, // author of a review, owner of an order in the admin list
-    EnsureSeedUsersHandler, // data reset
   ],
 })
 export class AuthModule {}

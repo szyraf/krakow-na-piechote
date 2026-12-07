@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { normalize, today } from '../../common';
 import { DatabaseService } from '../../database/database.service';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import type { DataSource } from '../../shared.contract';
 import { AttractionCatalog } from '../attraction-catalog';
 import type { Attraction, ImportResult } from '../attractions.contract';
@@ -9,14 +10,21 @@ import { fetchWikipediaPage } from '../wikipedia';
 const SHORT_MAX = 110;
 
 /** Creates a draft attraction from a Polish Wikipedia article, or refreshes the location and links of an existing one. */
+export class ImportFromWikipediaCommand extends Request<Promise<ImportResult>> {
+  constructor(readonly title: string) {
+    super();
+  }
+}
+
 @Injectable()
-export class ImportFromWikipediaHandler {
+@Handles(ImportFromWikipediaCommand)
+export class ImportFromWikipediaHandler implements RequestHandler<ImportFromWikipediaCommand> {
   constructor(
     private readonly db: DatabaseService,
     private readonly catalog: AttractionCatalog,
   ) {}
 
-  async execute(title: string): Promise<ImportResult> {
+  async execute({ title }: ImportFromWikipediaCommand): Promise<ImportResult> {
     const page = await fetchWikipediaPage(title);
     if (page.missing) throw new NotFoundException('Nie znaleziono artykułu o tym tytule');
     const point = page.coordinates?.[0];

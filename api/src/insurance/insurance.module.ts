@@ -3,9 +3,9 @@ import { ListInsurancePlansHandler } from './handlers/list-insurance-plans.handl
 import { QuoteInsuranceHandler } from './handlers/quote-insurance.handler';
 import { InsuranceController } from './insurance.controller';
 
+// Other modules reach this one only through the mediator: QuoteInsuranceQuery (orders).
 @Module({
   controllers: [InsuranceController],
   providers: [ListInsurancePlansHandler, QuoteInsuranceHandler],
-  exports: [QuoteInsuranceHandler], // pricing an insurance line of an order
 })
 export class InsuranceModule {}

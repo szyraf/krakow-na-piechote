@@ -26,8 +26,10 @@ npm test
 - `web/`: Next.js 16. Strony, które widzi przeglądarka. Mapa: Leaflet i OpenStreetMap.
 - `api/`: NestJS 11. Ceny, plan dnia, konta, zamówienia. Każdy katalog w `api/src/` to jeden moduł:
   - `<moduł>.contract.ts`: typy, które moduł oddaje na zewnątrz (API i `web`). Zmianę danych zaczynaj tutaj.
-  - `handlers/`: jedna klasa na jedną operację, z metodą `execute()`. Kontroler tylko sprawdza dane i woła handler.
-  - `<moduł>.module.ts`: w `exports` tylko to, czego potrzebuje inny moduł.
+  - `handlers/`: jedna operacja na plik: żądanie (`...Query` czyta, `...Command` zmienia dane) i jego handler z metodą `execute()`.
+  - Kontroler tylko sprawdza dane i wysyła żądanie przez mediator: `mediator.send(new GetTourQuery(slug))`.
+  - Inny moduł też korzysta z modułu tylko przez mediator, więc moduły niczego nie eksportują (`exports`) ani nie importują siebie nawzajem.
+    Nowy handler: oznacz go `@Handles(Żądanie)` i dopisz do `providers` swojego modułu (oraz do `api/src/testing.ts`).
 - `api/src/contract.ts`: zbiera typy z kontraktów modułów (oraz `shared.contract.ts`). `web` importuje je jako `@contract`.
 - Dane: jeden plik JSON, tworzony przy starcie z `api/src/database/seed/`.
 - Docker: trzy kontenery (`caddy`, `web`, `api`). Z zewnątrz widać tylko `caddy`.

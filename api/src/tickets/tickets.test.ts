@@ -4,6 +4,15 @@ import { test } from 'node:test';
 import { addDays, applyMarkup, today, weekdayOf } from '../common';
 import type { IsoDate, Weekday } from '../shared.contract';
 import { testApp } from '../testing';
+import { GetTicketsForDateQuery } from './handlers/get-tickets-for-date.handler';
+import { ListAdminOffersQuery } from './handlers/list-admin-offers.handler';
+import { ListLowestPricesQuery } from './handlers/list-lowest-prices.handler';
+import { QuoteCartQuery } from './handlers/quote-cart.handler';
+import { PriceOfferQuery } from './handlers/price-offer.handler';
+import { SetMarkupCommand } from './handlers/set-markup.handler';
+import { SuggestTicketsQuery } from './handlers/suggest-tickets.handler';
+import { UpdateAttractionCommand } from '../attractions/handlers/update-attraction.handler';
+import { UpdateOfferCommand } from './handlers/update-offer.handler';
 
 function setup() {
   const app = testApp();
@@ -23,65 +32,65 @@ const MONDAY = next(1);
 
 test('50 zł with a 20% markup sells for 60 zł', () => {
   assert.equal(applyMarkup(5000, 20), 6000);
-  const { tickets } = setup();
-  const offer = tickets.offers.find('smocza-jama-normalny')!;
-  assert.equal(tickets.offers.priceOf(offer), 1200);
-  tickets.updateOffer.execute(offer.id, { sourcePrice: 5000 });
-  assert.equal(tickets.offers.priceOf(offer), 6000);
+  const { send } = setup();
+  const price = () => send(new PriceOfferQuery('smocza-jama-normalny'))?.price;
+  assert.equal(price(), 1200);
+  send(new UpdateOfferCommand('smocza-jama-normalny', { sourcePrice: 5000 }));
+  assert.equal(price(), 6000);
 });
 
 test('an offer markup overrides the global one', () => {
-  const { tickets } = setup();
-  const offer = tickets.offers.find('smocza-jama-normalny')!;
-  offer.markupPercent = 50;
-  assert.equal(tickets.offers.priceOf(offer), 1500);
-  assert.equal(tickets.setMarkup.execute(100).markupPercent, 100);
-  assert.equal(tickets.offers.priceOf(offer), 1500);
-  assert.equal(tickets.offers.priceOf(tickets.offers.find('smocza-jama-ulgowy')!), 1600);
+  const { db, send } = setup();
+  const price = (offerId: string) => send(new PriceOfferQuery(offerId))?.price;
+  db.data.offers.find((o) => o.id === 'smocza-jama-normalny')!.markupPercent = 50;
+  assert.equal(price('smocza-jama-normalny'), 1500);
+  assert.equal(send(new SetMarkupCommand(100)).markupPercent, 100);
+  assert.equal(price('smocza-jama-normalny'), 1500);
+  assert.equal(price('smocza-jama-ulgowy'), 1600);
 });
 
 test('a free day returns freeEntry and no offers', () => {
-  const { tickets } = setup();
-  const free = tickets.forDate.execute('muzeum-narodowe', TUESDAY);
+  const { send } = setup();
+  const free = send(new GetTicketsForDateQuery('muzeum-narodowe', TUESDAY));
   assert.deepEqual(free, {
     offers: [],
     freeEntry: true,
     closed: false,
     note: 'W tym dniu wstęp jest bezpłatny. Bilet nie jest potrzebny.',
   });
-  assert.equal(tickets.forDate.execute('muzeum-narodowe', WEDNESDAY).offers.length, 2);
-  assert.equal(tickets.forDate.execute('muzeum-narodowe').offers.length, 2);
+  assert.equal(send(new GetTicketsForDateQuery('muzeum-narodowe', WEDNESDAY)).offers.length, 2);
+  assert.equal(send(new GetTicketsForDateQuery('muzeum-narodowe')).offers.length, 2);
 });
 
 test('a closed day and an inactive attraction return no offers with a note', () => {
-  const { tickets, attractions } = setup();
-  const closed = tickets.forDate.execute('muzeum-narodowe', MONDAY);
+  const { send } = setup();
+  const closed = send(new GetTicketsForDateQuery('muzeum-narodowe', MONDAY));
   assert.equal(closed.closed, true);
   assert.equal(closed.note, 'W tym dniu nieczynne.');
   assert.deepEqual(closed.offers, []);
-  attractions.update.execute('smocza-jama', { status: 'closed' });
-  assert.deepEqual(tickets.forDate.execute('smocza-jama', WEDNESDAY), {
+  send(new UpdateAttractionCommand('smocza-jama', { status: 'closed' }));
+  assert.deepEqual(send(new GetTicketsForDateQuery('smocza-jama', WEDNESDAY)), {
     offers: [],
     freeEntry: false,
     closed: false,
     note: 'Atrakcja nie jest obecnie w ofercie.',
   });
-  assert.equal('smocza-jama' in tickets.lowestPrices.execute(), false);
+  assert.equal('smocza-jama' in send(new ListLowestPricesQuery()), false);
 });
 
 test('customers never see the source price', () => {
-  const { tickets } = setup();
-  const [offer] = tickets.forDate.execute('smocza-jama').offers;
+  const { send } = setup();
+  const [offer] = send(new GetTicketsForDateQuery('smocza-jama')).offers;
   assert.equal(offer.price, 1200);
   assert.equal('sourcePrice' in offer, false);
   assert.equal('markupPercent' in offer, false);
-  assert.equal(tickets.lowestPrices.execute()['smocza-jama'], 960);
-  assert.equal(tickets.adminOffers.execute().find((o) => o.id === offer.id)?.sourcePrice, 1000);
+  assert.equal(send(new ListLowestPricesQuery())['smocza-jama'], 960);
+  assert.equal(send(new ListAdminOffersQuery()).find((o) => o.id === offer.id)?.sourcePrice, 1000);
 });
 
 test('2 adults with children aged 5, 8 and 12 get one family ticket, the five-year-old enters free', () => {
-  const { tickets } = setup();
-  const suggestion = tickets.suggest.execute({ adults: 2, childrenAges: [5, 8, 12] }, [{ slug: 'smocza-jama', date: WEDNESDAY }]);
+  const { send } = setup();
+  const suggestion = send(new SuggestTicketsQuery({ adults: 2, childrenAges: [5, 8, 12] }, [{ slug: 'smocza-jama', date: WEDNESDAY }]));
   assert.deepEqual(
     suggestion.lines.map((l) => [l.offerId, l.qty]),
     [['smocza-jama-rodzinny', 1]],
@@ -91,12 +100,12 @@ test('2 adults with children aged 5, 8 and 12 get one family ticket, the five-ye
 });
 
 test('suggestion charges extra people separately, skips free days and makes children pay full price without a reduced offer', () => {
-  const { tickets } = setup();
-  const big = tickets.suggest.execute({ adults: 3, childrenAges: [3, 9, 10, 16] }, [
+  const { send } = setup();
+  const big = send(new SuggestTicketsQuery({ adults: 3, childrenAges: [3, 9, 10, 16] }, [
     { slug: 'smocza-jama', date: WEDNESDAY },
     { slug: 'muzeum-narodowe', date: TUESDAY },
     { slug: 'planty', date: WEDNESDAY },
-  ]);
+  ]));
   assert.deepEqual(
     big.lines.map((l) => [l.offerId, l.qty]),
     [
@@ -108,8 +117,8 @@ test('suggestion charges extra people separately, skips free days and makes chil
   assert.equal(big.total, 3600 + 1200 + 960);
   assert.ok(big.notes.includes('Muzeum Narodowe w Krakowie - Gmach Główny: w tym dniu wstęp bezpłatny'));
 
-  tickets.updateOffer.execute('barbakan-ulgowy', { active: false });
-  const noReduced = tickets.suggest.execute({ adults: 1, childrenAges: [10] }, [{ slug: 'barbakan', date: WEDNESDAY }]);
+  send(new UpdateOfferCommand('barbakan-ulgowy', { active: false }));
+  const noReduced = send(new SuggestTicketsQuery({ adults: 1, childrenAges: [10] }, [{ slug: 'barbakan', date: WEDNESDAY }]));
   assert.deepEqual(
     noReduced.lines.map((l) => [l.offerId, l.qty]),
     [['barbakan-normalny', 2]],
@@ -117,10 +126,10 @@ test('suggestion charges extra people separately, skips free days and makes chil
 });
 
 test('quote marks lines that can no longer be bought', () => {
-  const { tickets, attractions } = setup();
-  tickets.updateOffer.execute('barbakan-normalny', { active: false });
-  attractions.update.execute('mocak', { status: 'archived' });
-  const quoted = tickets.quote.execute([
+  const { send } = setup();
+  send(new UpdateOfferCommand('barbakan-normalny', { active: false }));
+  send(new UpdateAttractionCommand('mocak', { status: 'archived' }));
+  const quoted = send(new QuoteCartQuery([
     { offerId: 'smocza-jama-normalny', visitDate: WEDNESDAY },
     { offerId: 'nie-ma-takiej', visitDate: WEDNESDAY },
     { offerId: 'barbakan-normalny', visitDate: WEDNESDAY },
@@ -129,7 +138,7 @@ test('quote marks lines that can no longer be bought', () => {
     { offerId: 'muzeum-narodowe-normalny', visitDate: MONDAY },
     { offerId: 'smocza-jama-normalny', visitDate: addDays(today(), -1) },
     { offerId: 'smocza-jama-normalny', visitDate: addDays(today(), 366) },
-  ]);
+  ]));
   assert.deepEqual(quoted[0], {
     offerId: 'smocza-jama-normalny',
     visitDate: WEDNESDAY,

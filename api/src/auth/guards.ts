@@ -1,6 +1,7 @@
 import { CanActivate, createParamDecorator, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Mediator } from '../mediator/mediator';
 import type { User } from './auth.contract';
-import { FindSessionUserHandler } from './handlers/find-session-user.handler';
+import { FindSessionUserQuery } from './handlers/find-session-user.handler';
 
 type RequestWithUser = { headers: Record<string, string | string[] | undefined>; user?: User };
 
@@ -9,17 +10,14 @@ export function bearerToken(req: RequestWithUser): string {
   return typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7).trim() : '';
 }
 
-/**
- * Requires a session (a guest counts). Puts the user on the request for `@CurrentUser()`.
- * A module using it imports AuthModule, which exports `FindSessionUserHandler`.
- */
+/** Requires a session (a guest counts). Puts the user on the request for `@CurrentUser()`. */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly findSessionUser: FindSessionUserHandler) {}
+  constructor(private readonly mediator: Mediator) {}
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<RequestWithUser>();
-    const user = this.findSessionUser.execute(bearerToken(req));
+    const user = this.mediator.send(new FindSessionUserQuery(bearerToken(req)));
     if (!user) throw new UnauthorizedException('Zaloguj się, aby kontynuować.');
     req.user = user;
     return true;

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { AttractionCatalog } from '../../attractions/attraction-catalog';
-import { GeneratePlanHandler } from '../../planner/handlers/generate-plan.handler';
+import { ListActiveAttractionsQuery } from '../../attractions/handlers/list-active-attractions.handler';
+import { Handles, Mediator, Request, type RequestHandler } from '../../mediator/mediator';
+import { GeneratePlanQuery } from '../../planner/handlers/generate-plan.handler';
 import type { PlanRequest } from '../../planner/planner.contract';
 import type { Proposal } from '../assistant.contract';
 import { parseIntent } from '../intent';
@@ -8,15 +9,23 @@ import { parseIntent } from '../intent';
 const LIST_LIMIT = 20;
 
 /** Reads the message and returns a changed request with its plan. Saves nothing: the user accepts or rejects it. */
-@Injectable()
-export class ProposeChangesHandler {
+export class ProposeChangesQuery extends Request<Proposal> {
   constructor(
-    private readonly generatePlan: GeneratePlanHandler,
-    private readonly attractions: AttractionCatalog,
-  ) {}
+    readonly request: PlanRequest,
+    readonly days: string[][],
+    readonly message: string,
+  ) {
+    super();
+  }
+}
 
-  execute(request: PlanRequest, days: string[][], message: string): Proposal {
-    const catalog = this.attractions.active();
+@Injectable()
+@Handles(ProposeChangesQuery)
+export class ProposeChangesHandler implements RequestHandler<ProposeChangesQuery> {
+  constructor(private readonly mediator: Mediator) {}
+
+  execute({ request, days, message }: ProposeChangesQuery): Proposal {
+    const catalog = this.mediator.send(new ListActiveAttractionsQuery());
     const current = days.map((day) => day.filter((slug) => catalog.some((a) => a.slug === slug)));
     const changes = parseIntent(message, catalog, current.flat());
     if (changes.length === 0)
@@ -36,12 +45,14 @@ export class ProposeChangesHandler {
     next.mustSee = [...new Set(next.mustSee)].slice(-LIST_LIMIT);
 
     // Preferring the current visits keeps the new plan as close to the old one as the changes allow.
-    const plan = this.generatePlan.execute(next, current.flat().filter((slug) => !next.avoid.includes(slug)));
+    const prefer = current.flat().filter((slug) => !next.avoid.includes(slug));
+    const plan = this.mediator.send(new GeneratePlanQuery(next, prefer));
     const stops = plan.days.map((day) => day.stops);
     if (JSON.stringify(stops) === JSON.stringify(current))
       return { understood: true, reply: 'Plan już to spełnia, nic nie trzeba zmieniać.', changes: [], request: next, plan };
 
-    const names = (slugs: string[]) => slugs.map((slug) => this.attractions.find(slug)?.name ?? slug).join(', ');
+    // Both the current stops and the new plan hold only active slugs, so the active catalogue has every name.
+    const names = (slugs: string[]) => slugs.map((slug) => catalog.find((a) => a.slug === slug)?.name ?? slug).join(', ');
     const removed = current.flat().filter((slug) => !stops.flat().includes(slug));
     const added = stops.flat().filter((slug) => !current.flat().includes(slug));
     const lines = changes.map((change) => change.text);

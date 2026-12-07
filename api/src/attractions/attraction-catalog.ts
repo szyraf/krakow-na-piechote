@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import type { Attraction, EventItem } from './attractions.contract';
 
-/** Read-only access to attractions and their events. The one thing other modules get from this module. */
+/** Read-only access to attraction rows, shared by the handlers of this module. Other modules send queries. */
 @Injectable()
 export class AttractionCatalog {
   constructor(private readonly db: DatabaseService) {}
 
-  /** Every attraction in any status. For history and for modules that check the status themselves. */
+  /** Every attraction in any status. */
   all(): Attraction[] {
     return this.db.data.attractions;
   }

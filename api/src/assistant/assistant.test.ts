@@ -4,6 +4,10 @@ import { test } from 'node:test';
 import type { PlanRequest } from '../planner/planner.contract';
 import { testApp } from '../testing';
 import { parseIntent } from './intent';
+import { FindAttractionQuery } from '../attractions/handlers/find-attraction.handler';
+import { GeneratePlanQuery } from '../planner/handlers/generate-plan.handler';
+import { ListActiveAttractionsQuery } from '../attractions/handlers/list-active-attractions.handler';
+import { ProposeChangesQuery } from './handlers/propose-changes.handler';
 
 const request: PlanRequest = {
   startDate: '2026-11-24',
@@ -22,46 +26,46 @@ const request: PlanRequest = {
 
 function setup(base: PlanRequest = request) {
   const app = testApp();
-  const days = app.planner.generate.execute(base).days.map((day) => day.stops);
-  return { db: app.db, attractions: app.attractions, days, assistant: app.assistant };
+  const days = app.send(new GeneratePlanQuery(base)).days.map((day) => day.stops);
+  return { db: app.db, send: app.send, days };
 }
 
 /** Texts and the request after applying every understood change. */
 function intent(message: string, currentStops: string[] = []) {
-  const changes = parseIntent(message, testApp().attractions.catalog.active(), currentStops);
+  const changes = parseIntent(message, testApp().send(new ListActiveAttractionsQuery()), currentStops);
   const result = structuredClone(request);
   for (const change of changes) change.apply(result);
   return { texts: changes.map((change) => change.text), result };
 }
 
 test('"Jutro ma padać" turns the rain mode on and proposes only indoor places', () => {
-  const { attractions, days, assistant } = setup();
-  assert.ok(days.flat().some((slug) => !attractions.catalog.find(slug)?.indoor));
-  const proposal = assistant.propose.execute(request, days, 'Jutro ma padać');
+  const { days, send } = setup();
+  assert.ok(days.flat().some((slug) => !send(new FindAttractionQuery(slug))?.indoor));
+  const proposal = send(new ProposeChangesQuery(request, days, 'Jutro ma padać'));
   assert.equal(proposal.understood, true);
   assert.equal(proposal.reply, 'Proponuję takie zmiany. Zatwierdź je albo odrzuć.');
   assert.equal(proposal.request?.rain, true);
   const stops = proposal.plan?.days.flatMap((day) => day.stops) ?? [];
   assert.ok(stops.length > 0);
-  assert.ok(stops.every((slug) => attractions.catalog.find(slug)?.indoor));
+  assert.ok(stops.every((slug) => send(new FindAttractionQuery(slug))?.indoor));
   assert.equal(proposal.changes[0], 'Tryb na deszcz: wybieram miejsca pod dachem');
   assert.ok(proposal.changes.some((line) => line.startsWith('Usunięto: ')));
 });
 
 test('"Bez muzeów" removes museums', () => {
-  const { attractions, days, assistant } = setup({ ...request, interests: ['muzea'] });
-  assert.ok(days.flat().some((slug) => attractions.catalog.find(slug)?.category === 'muzea'));
-  const proposal = assistant.propose.execute({ ...request, interests: ['muzea'] }, days, 'Bez muzeów');
+  const { days, send } = setup({ ...request, interests: ['muzea'] });
+  assert.ok(days.flat().some((slug) => send(new FindAttractionQuery(slug))?.category === 'muzea'));
+  const proposal = send(new ProposeChangesQuery({ ...request, interests: ['muzea'] }, days, 'Bez muzeów'));
   assert.deepEqual(proposal.request?.interests, []);
   const stops = proposal.plan?.days.flatMap((day) => day.stops) ?? [];
   assert.ok(stops.length > 0);
-  assert.ok(stops.every((slug) => attractions.catalog.find(slug)?.category !== 'muzea'));
+  assert.ok(stops.every((slug) => send(new FindAttractionQuery(slug))?.category !== 'muzea'));
   assert.equal(proposal.changes[0], 'Bez: Muzea');
 });
 
 test('"asdf" is not understood and proposes nothing', () => {
-  const { days, assistant } = setup();
-  assert.deepEqual(assistant.propose.execute(request, days, 'asdf'), {
+  const { days, send } = setup();
+  assert.deepEqual(send(new ProposeChangesQuery(request, days, 'asdf')), {
     understood: false,
     reply:
       'Nie rozumiem tego polecenia. Spróbuj na przykład: Będzie padać. Mniej chodzenia. Taniej. Bez muzeów. Dodaj Smoczą Jamę.',
@@ -72,33 +76,33 @@ test('"asdf" is not understood and proposes nothing', () => {
 });
 
 test('a proposal changes neither the request nor the stored data', () => {
-  const { db, days, assistant } = setup();
+  const { db, days, send } = setup();
   const before = JSON.stringify([request, days, db.data]);
-  assistant.propose.execute(request, days, 'Będzie padać, taniej i bez Wawelu');
+  send(new ProposeChangesQuery(request, days, 'Będzie padać, taniej i bez Wawelu'));
   assert.equal(JSON.stringify([request, days, db.data]), before);
 });
 
 test('a plan that already meets the wish gets no changes', () => {
   const relaxed: PlanRequest = { ...request, pace: 'relaxed' };
-  const { days, assistant } = setup(relaxed);
-  const proposal = assistant.propose.execute(relaxed, days, 'Wolniej proszę');
+  const { days, send } = setup(relaxed);
+  const proposal = send(new ProposeChangesQuery(relaxed, days, 'Wolniej proszę'));
   assert.equal(proposal.understood, true);
   assert.equal(proposal.reply, 'Plan już to spełnia, nic nie trzeba zmieniać.');
   assert.deepEqual(proposal.changes, []);
 });
 
 test('places are recognised in their inflected forms, a complex means all of its parts', () => {
-  const { attractions, days, assistant } = setup();
-  const added = assistant.propose.execute({ ...request, avoid: ['smocza-jama'] }, days, 'Dodaj Smoczą Jamę');
+  const { days, send } = setup();
+  const added = send(new ProposeChangesQuery({ ...request, avoid: ['smocza-jama'] }, days, 'Dodaj Smoczą Jamę'));
   assert.equal(added.changes[0], 'Dodaję: Smocza Jama');
   assert.ok(added.request?.mustSee.includes('smocza-jama'));
   assert.ok(!added.request?.avoid.includes('smocza-jama'));
   assert.ok(added.plan?.days[0].stops.includes('smocza-jama'));
 
-  const removed = assistant.propose.execute(request, days, 'Usuń Wawel z planu');
+  const removed = send(new ProposeChangesQuery(request, days, 'Usuń Wawel z planu'));
   assert.equal(removed.changes[0], 'Usuwam: Wzgórze Wawelskie');
   const stops = removed.plan?.days.flatMap((day) => day.stops) ?? [];
-  assert.ok(stops.every((slug) => attractions.catalog.find(slug)?.parentSlug !== 'wawel'));
+  assert.ok(stops.every((slug) => send(new FindAttractionQuery(slug))?.parentSlug !== 'wawel'));
 });
 
 test('one message can hit several rules', () => {

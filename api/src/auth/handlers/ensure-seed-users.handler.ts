@@ -1,10 +1,14 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import { Accounts } from '../accounts';
 
-/** Administrator from the environment and the public demo account. Safe to call repeatedly. */
+/** Administrator from the environment and the public demo account. Safe to send repeatedly. */
+export class EnsureSeedUsersCommand extends Request<void> {}
+
 @Injectable()
-export class EnsureSeedUsersHandler implements OnModuleInit {
+@Handles(EnsureSeedUsersCommand)
+export class EnsureSeedUsersHandler implements RequestHandler<EnsureSeedUsersCommand>, OnModuleInit {
   constructor(
     private readonly db: DatabaseService,
     private readonly accounts: Accounts,
@@ -14,7 +18,7 @@ export class EnsureSeedUsersHandler implements OnModuleInit {
     this.execute();
   }
 
-  execute(): void {
+  execute(_command?: EnsureSeedUsersCommand): void {
     const email = process.env.ADMIN_EMAIL ?? 'admin@krakow.pl';
     const password = process.env.ADMIN_PASSWORD ?? 'admin12345';
     const admin = this.accounts.byEmail(email);

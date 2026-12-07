@@ -1,10 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { parse, zDate, zSlug } from '../common';
-import { GetTicketsForDateHandler } from './handlers/get-tickets-for-date.handler';
-import { ListLowestPricesHandler } from './handlers/list-lowest-prices.handler';
-import { QuoteCartHandler } from './handlers/quote-cart.handler';
-import { SuggestTicketsHandler } from './handlers/suggest-tickets.handler';
+import { Mediator } from '../mediator/mediator';
+import { GetTicketsForDateQuery } from './handlers/get-tickets-for-date.handler';
+import { ListLowestPricesQuery } from './handlers/list-lowest-prices.handler';
+import { QuoteCartQuery } from './handlers/quote-cart.handler';
+import { SuggestTicketsQuery } from './handlers/suggest-tickets.handler';
 
 const forDateSchema = z.object({ attraction: zSlug, date: zDate.optional() });
 const suggestSchema = z.object({
@@ -20,34 +21,29 @@ const quoteSchema = z.object({
 
 @Controller('tickets')
 export class TicketsController {
-  constructor(
-    private readonly getForDate: GetTicketsForDateHandler,
-    private readonly listLowestPrices: ListLowestPricesHandler,
-    private readonly suggestTickets: SuggestTicketsHandler,
-    private readonly quoteCart: QuoteCartHandler,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Get()
   forDate(@Query() query: unknown) {
     const { attraction, date } = parse(forDateSchema, query);
-    return this.getForDate.execute(attraction, date);
+    return this.mediator.send(new GetTicketsForDateQuery(attraction, date));
   }
 
   @Get('prices')
   prices() {
-    return this.listLowestPrices.execute();
+    return this.mediator.send(new ListLowestPricesQuery());
   }
 
   @Post('suggest')
   @HttpCode(200)
   suggest(@Body() body: unknown) {
     const { group, visits } = parse(suggestSchema, body);
-    return this.suggestTickets.execute(group, visits);
+    return this.mediator.send(new SuggestTicketsQuery(group, visits));
   }
 
   @Post('quote')
   @HttpCode(200)
   quote(@Body() body: unknown) {
-    return this.quoteCart.execute(parse(quoteSchema, body).items);
+    return this.mediator.send(new QuoteCartQuery(parse(quoteSchema, body).items));
   }
 }

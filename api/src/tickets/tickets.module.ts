@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AttractionsModule } from '../attractions/attractions.module';
-import { AuthModule } from '../auth/auth.module';
 import { GetTicketsForDateHandler } from './handlers/get-tickets-for-date.handler';
 import { ListAdminOffersHandler } from './handlers/list-admin-offers.handler';
 import { ListLowestPricesHandler } from './handlers/list-lowest-prices.handler';
+import { PriceOfferHandler } from './handlers/price-offer.handler';
 import { QuoteCartHandler } from './handlers/quote-cart.handler';
 import { SetMarkupHandler } from './handlers/set-markup.handler';
 import { SuggestTicketsHandler } from './handlers/suggest-tickets.handler';
@@ -12,11 +11,12 @@ import { OfferCatalog } from './offer-catalog';
 import { TicketsAdminController } from './tickets-admin.controller';
 import { TicketsController } from './tickets.controller';
 
+// Other modules reach this one only through the mediator: PriceOfferQuery (orders).
 @Module({
-  imports: [AuthModule, AttractionsModule],
   controllers: [TicketsController, TicketsAdminController],
   providers: [
     OfferCatalog,
+    PriceOfferHandler,
     GetTicketsForDateHandler,
     ListLowestPricesHandler,
     SuggestTicketsHandler,
@@ -25,6 +25,5 @@ import { TicketsController } from './tickets.controller';
     UpdateOfferHandler,
     SetMarkupHandler,
   ],
-  exports: [OfferCatalog],
 })
 export class TicketsModule {}

@@ -1,13 +1,21 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { haversineKm } from '../../common';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import { AttractionCatalog } from '../attraction-catalog';
 import type { AttractionDetail } from '../attractions.contract';
 
+export class GetAttractionDetailQuery extends Request<AttractionDetail> {
+  constructor(readonly slug: string) {
+    super();
+  }
+}
+
 @Injectable()
-export class GetAttractionDetailHandler {
+@Handles(GetAttractionDetailQuery)
+export class GetAttractionDetailHandler implements RequestHandler<GetAttractionDetailQuery> {
   constructor(private readonly catalog: AttractionCatalog) {}
 
-  execute(slug: string): AttractionDetail {
+  execute({ slug }: GetAttractionDetailQuery): AttractionDetail {
     const a = this.catalog.find(slug);
     if (!a || a.status === 'draft') throw new NotFoundException('Nie znaleziono takiej atrakcji.');
     const active = this.catalog.active();

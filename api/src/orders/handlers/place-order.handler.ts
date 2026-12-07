@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { AttractionCatalog } from '../../attractions/attraction-catalog';
+import { FindAttractionQuery } from '../../attractions/handlers/find-attraction.handler';
 import { addDays, hoursOn, isFreeOn, longDate, today } from '../../common';
 import { DatabaseService } from '../../database/database.service';
 import type { StoredOrder, StoredOrderLine } from '../../database/tables';
-import { QuoteInsuranceHandler } from '../../insurance/handlers/quote-insurance.handler';
+import { QuoteInsuranceQuery } from '../../insurance/handlers/quote-insurance.handler';
+import { Handles, Mediator, Request, type RequestHandler } from '../../mediator/mediator';
 import type { IsoDate } from '../../shared.contract';
-import { OfferCatalog } from '../../tickets/offer-catalog';
+import { PriceOfferQuery } from '../../tickets/handlers/price-offer.handler';
 import { toPublicOrder } from '../order-rows';
 import type { Order, OrderItemInput, Ticket } from '../orders.contract';
 
@@ -22,16 +23,24 @@ const FAILING_CODE = '000000';
 const MAX_DAYS_AHEAD = 365;
 
 /** Prices come from the server at this moment and are copied into the order, so later price changes never touch it. */
+export class PlaceOrderCommand extends Request<Order> {
+  constructor(
+    readonly userId: string,
+    readonly input: OrderInput,
+  ) {
+    super();
+  }
+}
+
 @Injectable()
-export class PlaceOrderHandler {
+@Handles(PlaceOrderCommand)
+export class PlaceOrderHandler implements RequestHandler<PlaceOrderCommand> {
   constructor(
     private readonly db: DatabaseService,
-    private readonly attractions: AttractionCatalog,
-    private readonly offers: OfferCatalog,
-    private readonly quoteInsurance: QuoteInsuranceHandler,
+    private readonly mediator: Mediator,
   ) {}
 
-  execute(userId: string, { clientOrderId, items, payment }: OrderInput): Order {
+  execute({ userId, input: { clientOrderId, items, payment } }: PlaceOrderCommand): Order {
     // A repeated request (double click, retry after a lost response) must not charge twice.
     const existing = this.db.data.orders.find((o) => o.userId === userId && o.clientOrderId === clientOrderId);
     if (existing) return toPublicOrder(existing);
@@ -71,7 +80,7 @@ export class PlaceOrderHandler {
 
   private toLine(item: OrderItemInput): StoredOrderLine & { visitDate: IsoDate } {
     if (item.type === 'insurance') {
-      const quote = this.quoteInsurance.execute(item.planId, item.people, item.days);
+      const quote = this.mediator.send(new QuoteInsuranceQuery(item.planId, item.people, item.days));
       if (!quote) throw new BadRequestException('Ten plan ubezpieczenia nie jest już dostępny.');
       this.checkDate(item.startDate, 'Datę początku ubezpieczenia');
       return {
@@ -88,26 +97,25 @@ export class PlaceOrderHandler {
       };
     }
 
-    const offer = this.offers.find(item.offerId);
+    const offer = this.mediator.send(new PriceOfferQuery(item.offerId));
     if (!offer?.active) throw new BadRequestException('Oferta nie jest już dostępna.');
-    const attraction = this.attractions.find(offer.attractionSlug);
+    const attraction = this.mediator.send(new FindAttractionQuery(offer.attractionSlug));
     if (attraction?.status !== 'active') throw new BadRequestException('Atrakcja nie jest obecnie w ofercie.');
     this.checkDate(item.visitDate, 'Datę wizyty');
     if (hoursOn(attraction.hours, item.visitDate) === 'closed')
       throw new BadRequestException('W tym dniu atrakcja jest nieczynna');
     if (isFreeOn(attraction.freeDays, item.visitDate))
       throw new BadRequestException('W tym dniu wstęp jest bezpłatny, bilet nie jest potrzebny');
-    const unitPrice = this.offers.priceOf(offer);
     return {
       type: 'ticket',
-      title: this.offers.titleOf(offer),
+      title: offer.title,
       details: `${item.qty} szt., wizyta ${longDate(item.visitDate)}`,
       attractionSlug: attraction.slug,
       visitDate: item.visitDate,
       qty: item.qty,
-      unitPrice,
-      unitCost: offer.sourcePrice,
-      total: unitPrice * item.qty,
+      unitPrice: offer.price,
+      unitCost: offer.cost,
+      total: offer.price * item.qty,
       conditions: offer.conditions,
     };
   }

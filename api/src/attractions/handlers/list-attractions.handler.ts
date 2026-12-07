@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { normalize } from '../../common';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import { AttractionCatalog } from '../attraction-catalog';
 import type { Attraction } from '../attractions.contract';
 
@@ -17,11 +18,18 @@ type AttractionFilters = {
  * The catalogue: active places in data order. Parts of a complex are listed on the page of the complex,
  * so they are left out here, unless the visitor searches by text: "Smocza Jama" must be found although it is a part of Wawel.
  */
+export class ListAttractionsQuery extends Request<Attraction[]> {
+  constructor(readonly filters: AttractionFilters = {}) {
+    super();
+  }
+}
+
 @Injectable()
-export class ListAttractionsHandler {
+@Handles(ListAttractionsQuery)
+export class ListAttractionsHandler implements RequestHandler<ListAttractionsQuery> {
   constructor(private readonly catalog: AttractionCatalog) {}
 
-  execute(filters: AttractionFilters = {}): Attraction[] {
+  execute({ filters }: ListAttractionsQuery): Attraction[] {
     const q = normalize(filters.q?.trim() ?? '');
     return this.catalog.active().filter(
       (a) =>

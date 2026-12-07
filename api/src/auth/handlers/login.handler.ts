@@ -1,23 +1,30 @@
 import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Handles, Request, type RequestHandler } from '../../mediator/mediator';
 import { Accounts, type Credentials } from '../accounts';
 import type { AuthResult } from '../auth.contract';
-import { recent } from '../sessions';
-import { StartSessionHandler } from './start-session.handler';
+import { recent, Sessions } from '../sessions';
 
 const MAX_FAILED_LOGINS = 5;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 
+export class LoginCommand extends Request<AuthResult> {
+  constructor(readonly credentials: Credentials) {
+    super();
+  }
+}
+
 @Injectable()
-export class LoginHandler {
+@Handles(LoginCommand)
+export class LoginHandler implements RequestHandler<LoginCommand> {
   // ponytail: the counter lives in memory: it resets on restart and is not shared between processes.
   private readonly failures = new Map<string, number[]>();
 
   constructor(
     private readonly accounts: Accounts,
-    private readonly startSession: StartSessionHandler,
+    private readonly sessions: Sessions,
   ) {}
 
-  execute({ email, password }: Credentials): AuthResult {
+  execute({ credentials: { email, password } }: LoginCommand): AuthResult {
     const key = email.toLowerCase();
     const failures = recent(this.failures, key, LOGIN_WINDOW_MS);
     if (failures.length >= MAX_FAILED_LOGINS)
@@ -28,6 +35,6 @@ export class LoginHandler {
       throw new UnauthorizedException('Nieprawidłowy e-mail lub hasło.');
     }
     this.failures.delete(key);
-    return this.startSession.execute(user);
+    return this.sessions.start(user);
   }
 }

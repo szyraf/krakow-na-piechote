@@ -2,9 +2,10 @@ import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { AdminGuard } from '../auth/guards';
 import { parse } from '../common';
-import { ListAdminOffersHandler } from './handlers/list-admin-offers.handler';
-import { SetMarkupHandler } from './handlers/set-markup.handler';
-import { UpdateOfferHandler } from './handlers/update-offer.handler';
+import { Mediator } from '../mediator/mediator';
+import { ListAdminOffersQuery } from './handlers/list-admin-offers.handler';
+import { SetMarkupCommand } from './handlers/set-markup.handler';
+import { UpdateOfferCommand } from './handlers/update-offer.handler';
 
 const MARKUP_RANGE = 'Marża musi być liczbą całkowitą od 0 do 200.';
 const settingsSchema = z.object({
@@ -23,24 +24,20 @@ const offerSchema = z.object({
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class TicketsAdminController {
-  constructor(
-    private readonly listOffers: ListAdminOffersHandler,
-    private readonly updateOffer: UpdateOfferHandler,
-    private readonly setMarkup: SetMarkupHandler,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Patch('settings')
   settings(@Body() body: unknown) {
-    return this.setMarkup.execute(parse(settingsSchema, body).markupPercent);
+    return this.mediator.send(new SetMarkupCommand(parse(settingsSchema, body).markupPercent));
   }
 
   @Get('offers')
   offers() {
-    return this.listOffers.execute();
+    return this.mediator.send(new ListAdminOffersQuery());
   }
 
   @Patch('offers/:id')
   update(@Param('id') id: string, @Body() body: unknown) {
-    return this.updateOffer.execute(id, parse(offerSchema, body));
+    return this.mediator.send(new UpdateOfferCommand(id, parse(offerSchema, body)));
   }
 }

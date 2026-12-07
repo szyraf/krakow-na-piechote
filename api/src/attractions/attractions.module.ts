@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
 import { AttractionCatalog } from './attraction-catalog';
 import { AttractionsAdminController } from './attractions-admin.controller';
 import { AttractionsController } from './attractions.controller';
+import { FindAttractionHandler } from './handlers/find-attraction.handler';
 import { GetAttractionDetailHandler } from './handlers/get-attraction-detail.handler';
 import { ImportFromWikipediaHandler } from './handlers/import-from-wikipedia.handler';
 import { ListActiveAttractionsHandler } from './handlers/list-active-attractions.handler';
@@ -12,11 +12,13 @@ import { ListCategoriesHandler } from './handlers/list-categories.handler';
 import { ListEventsHandler } from './handlers/list-events.handler';
 import { UpdateAttractionHandler } from './handlers/update-attraction.handler';
 
+// Other modules reach this one only through the mediator:
+// FindAttractionQuery, ListActiveAttractionsQuery and ListEventsQuery.
 @Module({
-  imports: [AuthModule],
   controllers: [AttractionsController, AttractionsAdminController],
   providers: [
     AttractionCatalog,
+    FindAttractionHandler,
     ListCategoriesHandler,
     ListAttractionsHandler,
     ListActiveAttractionsHandler,
@@ -26,6 +28,5 @@ import { UpdateAttractionHandler } from './handlers/update-attraction.handler';
     UpdateAttractionHandler,
     ImportFromWikipediaHandler,
   ],
-  exports: [AttractionCatalog],
 })
 export class AttractionsModule {}

@@ -2,9 +2,10 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '
 import { z } from 'zod';
 import { AdminGuard } from '../auth/guards';
 import { parse } from '../common';
-import { ImportFromWikipediaHandler } from './handlers/import-from-wikipedia.handler';
-import { ListAllAttractionsHandler } from './handlers/list-all-attractions.handler';
-import { UpdateAttractionHandler } from './handlers/update-attraction.handler';
+import { Mediator } from '../mediator/mediator';
+import { ImportFromWikipediaCommand } from './handlers/import-from-wikipedia.handler';
+import { ListAllAttractionsQuery } from './handlers/list-all-attractions.handler';
+import { UpdateAttractionCommand } from './handlers/update-attraction.handler';
 
 const attractionSchema = z.object({
   status: z.enum(['active', 'closed', 'archived', 'draft']).optional(),
@@ -17,25 +18,21 @@ const importSchema = z.object({
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AttractionsAdminController {
-  constructor(
-    private readonly listAll: ListAllAttractionsHandler,
-    private readonly updateAttraction: UpdateAttractionHandler,
-    private readonly importFromWikipedia: ImportFromWikipediaHandler,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Get('attractions')
   all() {
-    return this.listAll.execute();
+    return this.mediator.send(new ListAllAttractionsQuery());
   }
 
   @Patch('attractions/:slug')
   update(@Param('slug') slug: string, @Body() body: unknown) {
-    return this.updateAttraction.execute(slug, parse(attractionSchema, body));
+    return this.mediator.send(new UpdateAttractionCommand(slug, parse(attractionSchema, body)));
   }
 
   @Post('import/wikipedia')
   @HttpCode(200)
   importWikipedia(@Body() body: unknown) {
-    return this.importFromWikipedia.execute(parse(importSchema, body).title);
+    return this.mediator.send(new ImportFromWikipediaCommand(parse(importSchema, body).title));
   }
 }

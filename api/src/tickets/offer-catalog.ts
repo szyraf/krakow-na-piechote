@@ -1,17 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { AttractionCatalog } from '../attractions/attraction-catalog';
+import { FindAttractionQuery } from '../attractions/handlers/find-attraction.handler';
 import { applyMarkup } from '../common';
 import { DatabaseService } from '../database/database.service';
 import type { StoredOffer } from '../database/tables';
+import { Mediator } from '../mediator/mediator';
 import type { Money } from '../shared.contract';
 import type { AdminOffer, TicketOffer } from './tickets.contract';
 
-/** Ticket offers and their selling prices. Read-only: changes go through the admin handlers. */
+/** Offer rows and their selling prices, shared by the handlers of this module. Other modules send queries. */
 @Injectable()
 export class OfferCatalog {
   constructor(
     private readonly db: DatabaseService,
-    private readonly attractions: AttractionCatalog,
+    private readonly mediator: Mediator,
   ) {}
 
   all(): StoredOffer[] {
@@ -26,13 +27,9 @@ export class OfferCatalog {
     return this.db.data.offers.filter((o) => o.attractionSlug === attractionSlug && o.active);
   }
 
-  /** The global markup, used wherever an offer has none of its own. */
-  markup(): number {
-    return this.db.data.settings.markupPercent;
-  }
-
   markupOf(offer: StoredOffer): number {
-    return offer.markupPercent ?? this.markup();
+    // The global markup, used wherever an offer has none of its own.
+    return offer.markupPercent ?? this.db.data.settings.markupPercent;
   }
 
   /** The selling price: the only price a customer ever sees. */
@@ -69,6 +66,6 @@ export class OfferCatalog {
   }
 
   private attractionName(offer: StoredOffer): string {
-    return this.attractions.find(offer.attractionSlug)?.name ?? offer.attractionSlug;
+    return this.mediator.send(new FindAttractionQuery(offer.attractionSlug))?.name ?? offer.attractionSlug;
   }
 }
