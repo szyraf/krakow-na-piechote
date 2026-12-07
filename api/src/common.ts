@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
-import type { Hours, IsoDate, Money, Weekday } from './contract';
+import type { Hours } from './attractions/attractions.contract';
+import type { IsoDate, Money, Weekday } from './shared.contract';
 
 z.config(z.locales.pl());
 

@@ -24,8 +24,11 @@ npm test
 ## Budowa
 
 - `web/`: Next.js 16. Strony, które widzi przeglądarka. Mapa: Leaflet i OpenStreetMap.
-- `api/`: NestJS 11. Ceny, plan dnia, konta, zamówienia. Każdy katalog w `api/src/` to jeden moduł.
-- `api/src/contract.ts`: typy danych wspólne dla obu. Zmianę danych zaczynaj tutaj.
+- `api/`: NestJS 11. Ceny, plan dnia, konta, zamówienia. Każdy katalog w `api/src/` to jeden moduł:
+  - `<moduł>.contract.ts`: typy, które moduł oddaje na zewnątrz (API i `web`). Zmianę danych zaczynaj tutaj.
+  - `handlers/`: jedna klasa na jedną operację, z metodą `execute()`. Kontroler tylko sprawdza dane i woła handler.
+  - `<moduł>.module.ts`: w `exports` tylko to, czego potrzebuje inny moduł.
+- `api/src/contract.ts`: zbiera typy z kontraktów modułów (oraz `shared.contract.ts`). `web` importuje je jako `@contract`.
 - Dane: jeden plik JSON, tworzony przy starcie z `api/src/database/seed/`.
 - Docker: trzy kontenery (`caddy`, `web`, `api`). Z zewnątrz widać tylko `caddy`.
 

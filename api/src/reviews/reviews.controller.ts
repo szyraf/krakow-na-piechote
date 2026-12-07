@@ -1,9 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthGuard, AuthService, bearerToken, CurrentUser } from '../auth/auth.service';
+import type { User } from '../auth/auth.contract';
+import { AuthGuard, bearerToken, CurrentUser } from '../auth/guards';
+import { FindSessionUserHandler } from '../auth/handlers/find-session-user.handler';
 import { parse, zSlug } from '../common';
-import type { User } from '../contract';
-import { ReviewsService } from './reviews.service';
+import { DeleteReviewHandler } from './handlers/delete-review.handler';
+import { ListReviewsHandler } from './handlers/list-reviews.handler';
+import { SaveReviewHandler } from './handlers/save-review.handler';
 
 const listSchema = z.object({ attraction: zSlug });
 const reviewSchema = z.object({
@@ -31,26 +34,28 @@ const reviewSchema = z.object({
 @Controller('reviews')
 export class ReviewsController {
   constructor(
-    private readonly reviews: ReviewsService,
-    private readonly auth: AuthService,
+    private readonly listReviews: ListReviewsHandler,
+    private readonly saveReview: SaveReviewHandler,
+    private readonly deleteReview: DeleteReviewHandler,
+    private readonly findSessionUser: FindSessionUserHandler,
   ) {}
 
   // Public. A session is optional and only marks the viewer's own review.
   @Get()
   list(@Query() query: unknown, @Req() req: Parameters<typeof bearerToken>[0]) {
-    return this.reviews.forAttraction(parse(listSchema, query).attraction, this.auth.userForToken(bearerToken(req)));
+    return this.listReviews.execute(parse(listSchema, query).attraction, this.findSessionUser.execute(bearerToken(req)));
   }
 
   @Post()
   @UseGuards(AuthGuard)
   save(@CurrentUser() user: User, @Body() body: unknown) {
-    return this.reviews.save(user, parse(reviewSchema, body));
+    return this.saveReview.execute(user, parse(reviewSchema, body));
   }
 
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(AuthGuard)
   remove(@CurrentUser() user: User, @Param('id') id: string) {
-    this.reviews.remove(user, id);
+    this.deleteReview.execute(user, id);
   }
 }

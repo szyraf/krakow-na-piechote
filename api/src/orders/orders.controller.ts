@@ -1,9 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthGuard, CurrentUser } from '../auth/auth.service';
+import type { User } from '../auth/auth.contract';
+import { AuthGuard, CurrentUser } from '../auth/guards';
 import { parse, zDate } from '../common';
-import type { User } from '../contract';
-import { OrdersService } from './orders.service';
+import { CancelOrderHandler } from './handlers/cancel-order.handler';
+import { CheckTicketHandler } from './handlers/check-ticket.handler';
+import { GetOrderHandler } from './handlers/get-order.handler';
+import { ListOrdersHandler } from './handlers/list-orders.handler';
+import { PlaceOrderHandler } from './handlers/place-order.handler';
 
 const ticketItem = z.object({
   type: z.literal('ticket'),
@@ -32,36 +36,42 @@ const orderSchema = z.object({
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly placeOrder: PlaceOrderHandler,
+    private readonly listOrders: ListOrdersHandler,
+    private readonly getOrder: GetOrderHandler,
+    private readonly cancelOrder: CancelOrderHandler,
+    private readonly checkTicketCode: CheckTicketHandler,
+  ) {}
 
   @Post()
   @UseGuards(AuthGuard)
   create(@CurrentUser() user: User, @Body() body: unknown) {
-    return this.orders.create(user.id, parse(orderSchema, body));
+    return this.placeOrder.execute(user.id, parse(orderSchema, body));
   }
 
   @Get()
   @UseGuards(AuthGuard)
   list(@CurrentUser() user: User) {
-    return this.orders.list(user.id);
+    return this.listOrders.execute(user.id);
   }
 
   // Public (the QR code on a ticket leads here) and declared before ':id', otherwise "ticket" would be read as an id.
   @Get('ticket/:code')
   checkTicket(@Param('code') code: string) {
-    return this.orders.checkTicket(code);
+    return this.checkTicketCode.execute(code);
   }
 
   @Get(':id')
   @UseGuards(AuthGuard)
   get(@CurrentUser() user: User, @Param('id') id: string) {
-    return this.orders.get(user.id, id);
+    return this.getOrder.execute(user.id, id);
   }
 
   @Post(':id/cancel')
   @HttpCode(200)
   @UseGuards(AuthGuard)
   cancel(@CurrentUser() user: User, @Param('id') id: string) {
-    return this.orders.cancel(user.id, id);
+    return this.cancelOrder.execute(user.id, id);
   }
 }

@@ -1,15 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AttractionsModule } from '../attractions/attractions.module';
 import { AuthModule } from '../auth/auth.module';
-import { OrdersModule } from '../orders/orders.module';
-import { TicketsModule } from '../tickets/tickets.module';
 import { AdminController } from './admin.controller';
-import { AdminService } from './admin.service';
+import { ResetDataHandler } from './handlers/reset-data.handler';
 
 @Module({
-  imports: [AuthModule, AttractionsModule, TicketsModule, OrdersModule],
+  imports: [AuthModule],
   controllers: [AdminController],
-  providers: [AdminService],
-  exports: [AdminService],
+  providers: [ResetDataHandler],
 })
 export class AdminModule {}

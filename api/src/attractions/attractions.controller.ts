@@ -1,7 +1,11 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { parse } from '../common';
-import { AttractionsService } from './attractions.service';
+import { GetAttractionDetailHandler } from './handlers/get-attraction-detail.handler';
+import { ListActiveAttractionsHandler } from './handlers/list-active-attractions.handler';
+import { ListAttractionsHandler } from './handlers/list-attractions.handler';
+import { ListCategoriesHandler } from './handlers/list-categories.handler';
+import { ListEventsHandler } from './handlers/list-events.handler';
 
 const flag = z.string().max(5).optional();
 const filtersSchema = z.object({
@@ -16,31 +20,37 @@ const eventsSchema = z.object({ attraction: z.string().max(80).optional() });
 
 @Controller()
 export class AttractionsController {
-  constructor(private readonly attractions: AttractionsService) {}
+  constructor(
+    private readonly listCategories: ListCategoriesHandler,
+    private readonly listAttractions: ListAttractionsHandler,
+    private readonly listActive: ListActiveAttractionsHandler,
+    private readonly getDetail: GetAttractionDetailHandler,
+    private readonly listEvents: ListEventsHandler,
+  ) {}
 
   @Get('categories')
   categories() {
-    return this.attractions.categories();
+    return this.listCategories.execute();
   }
 
   @Get('attractions')
   list(@Query() query: unknown) {
-    return this.attractions.list(parse(filtersSchema, query));
+    return this.listAttractions.execute(parse(filtersSchema, query));
   }
 
   // Declared before ':slug', otherwise "all" would be read as a slug.
   @Get('attractions/all')
   all() {
-    return this.attractions.allActive();
+    return this.listActive.execute();
   }
 
   @Get('attractions/:slug')
   detail(@Param('slug') slug: string) {
-    return this.attractions.detail(slug);
+    return this.getDetail.execute(slug);
   }
 
   @Get('events')
   events(@Query() query: unknown) {
-    return this.attractions.events(parse(eventsSchema, query).attraction);
+    return this.listEvents.execute(parse(eventsSchema, query).attraction);
   }
 }

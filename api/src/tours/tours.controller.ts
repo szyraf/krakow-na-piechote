@@ -1,17 +1,21 @@
 import { Controller, Get, Param } from '@nestjs/common';
-import { ToursService } from './tours.service';
+import { GetTourHandler } from './handlers/get-tour.handler';
+import { ListToursHandler } from './handlers/list-tours.handler';
 
 @Controller('tours')
 export class ToursController {
-  constructor(private readonly tours: ToursService) {}
+  constructor(
+    private readonly listTours: ListToursHandler,
+    private readonly getTour: GetTourHandler,
+  ) {}
 
   @Get()
   list() {
-    return this.tours.list();
+    return this.listTours.execute();
   }
 
   @Get(':slug')
   find(@Param('slug') slug: string) {
-    return this.tours.find(slug);
+    return this.getTour.execute(slug);
   }
 }

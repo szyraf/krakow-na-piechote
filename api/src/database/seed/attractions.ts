@@ -1,4 +1,5 @@
-import type { Accessibility, Attraction, Category, Hours, IsoDate, Status4, Weekday } from '../../contract';
+import type { Accessibility, Attraction, Category, Hours } from '../../attractions/attractions.contract';
+import type { IsoDate, Status4, Weekday } from '../../shared.contract';
 import { geo } from './geo';
 import { photos } from './photos';
 

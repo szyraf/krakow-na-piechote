@@ -1,8 +1,9 @@
 import { normalize } from '../common';
-import type { Attraction, CategorySlug, Pace, PlanRequest } from '../contract';
+import type { Attraction, CategorySlug } from '../attractions/attractions.contract';
+import type { Pace, PlanRequest } from '../planner/planner.contract';
 
 /** One understood instruction: a line for the user and the edit it makes in the plan request. */
-export type Change = { text: string; apply: (request: PlanRequest) => void };
+type Change = { text: string; apply: (request: PlanRequest) => void };
 
 const PACES: Pace[] = ['relaxed', 'normal', 'intense'];
 const CATEGORY_NAME: Record<CategorySlug, string> = {

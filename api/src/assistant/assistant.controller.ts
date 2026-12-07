@@ -1,8 +1,8 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { parse } from '../common';
-import { daysSchema, planRequestSchema } from '../planner/planner.controller';
-import { AssistantService } from './assistant.service';
+import { daysSchema, planRequestSchema } from '../planner/planner.schemas';
+import { ProposeChangesHandler } from './handlers/propose-changes.handler';
 
 const proposeSchema = z.object({
   request: planRequestSchema,
@@ -12,12 +12,12 @@ const proposeSchema = z.object({
 
 @Controller('assistant')
 export class AssistantController {
-  constructor(private readonly assistant: AssistantService) {}
+  constructor(private readonly proposeChanges: ProposeChangesHandler) {}
 
   @Post('propose')
   @HttpCode(200)
   propose(@Body() body: unknown) {
     const { request, days, message } = parse(proposeSchema, body);
-    return this.assistant.propose(request, days, message);
+    return this.proposeChanges.execute(request, days, message);
   }
 }

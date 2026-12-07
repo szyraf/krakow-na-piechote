@@ -13,7 +13,8 @@ import { TicketsModule } from './tickets/tickets.module';
 import { ToursModule } from './tours/tours.module';
 import { TripsModule } from './trips/trips.module';
 
-// One application, split into modules by business function. A module uses another only through its exported service.
+// One application, split into modules by business function. Controllers call single-purpose handlers;
+// a module uses another only through the providers it lists in `exports`.
 @Module({
   imports: [
     DatabaseModule,

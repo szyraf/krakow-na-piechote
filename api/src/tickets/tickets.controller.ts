@@ -1,7 +1,10 @@
 import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { parse, zDate, zSlug } from '../common';
-import { TicketsService } from './tickets.service';
+import { GetTicketsForDateHandler } from './handlers/get-tickets-for-date.handler';
+import { ListLowestPricesHandler } from './handlers/list-lowest-prices.handler';
+import { QuoteCartHandler } from './handlers/quote-cart.handler';
+import { SuggestTicketsHandler } from './handlers/suggest-tickets.handler';
 
 const forDateSchema = z.object({ attraction: zSlug, date: zDate.optional() });
 const suggestSchema = z.object({
@@ -17,29 +20,34 @@ const quoteSchema = z.object({
 
 @Controller('tickets')
 export class TicketsController {
-  constructor(private readonly tickets: TicketsService) {}
+  constructor(
+    private readonly getForDate: GetTicketsForDateHandler,
+    private readonly listLowestPrices: ListLowestPricesHandler,
+    private readonly suggestTickets: SuggestTicketsHandler,
+    private readonly quoteCart: QuoteCartHandler,
+  ) {}
 
   @Get()
   forDate(@Query() query: unknown) {
     const { attraction, date } = parse(forDateSchema, query);
-    return this.tickets.forDate(attraction, date);
+    return this.getForDate.execute(attraction, date);
   }
 
   @Get('prices')
   prices() {
-    return this.tickets.prices();
+    return this.listLowestPrices.execute();
   }
 
   @Post('suggest')
   @HttpCode(200)
   suggest(@Body() body: unknown) {
     const { group, visits } = parse(suggestSchema, body);
-    return this.tickets.suggest(group, visits);
+    return this.suggestTickets.execute(group, visits);
   }
 
   @Post('quote')
   @HttpCode(200)
   quote(@Body() body: unknown) {
-    return this.tickets.quote(parse(quoteSchema, body).items);
+    return this.quoteCart.execute(parse(quoteSchema, body).items);
   }
 }
