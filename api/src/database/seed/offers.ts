@@ -1,4 +1,5 @@
-import type { Money, TicketVariant } from '../../contract';
+import type { Money } from '../../shared.contract';
+import type { TicketVariant } from '../../tickets/tickets.contract';
 import type { StoredOffer } from '../tables';
 import { checkedAt } from './attractions';
 

@@ -1,9 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthGuard, AuthService, bearerToken, CurrentUser } from '../auth/auth.service';
+import type { User } from '../auth/auth.contract';
+import { AuthGuard, bearerToken, CurrentUser } from '../auth/guards';
+import { FindSessionUserQuery } from '../auth/handlers/find-session-user.handler';
 import { parse, zSlug } from '../common';
-import type { User } from '../contract';
-import { ReviewsService } from './reviews.service';
+import { Mediator } from '../mediator/mediator';
+import { DeleteReviewCommand } from './handlers/delete-review.handler';
+import { ListReviewsQuery } from './handlers/list-reviews.handler';
+import { SaveReviewCommand } from './handlers/save-review.handler';
 
 const listSchema = z.object({ attraction: zSlug });
 const reviewSchema = z.object({
@@ -30,27 +34,25 @@ const reviewSchema = z.object({
 
 @Controller('reviews')
 export class ReviewsController {
-  constructor(
-    private readonly reviews: ReviewsService,
-    private readonly auth: AuthService,
-  ) {}
+  constructor(private readonly mediator: Mediator) {}
 
   // Public. A session is optional and only marks the viewer's own review.
   @Get()
   list(@Query() query: unknown, @Req() req: Parameters<typeof bearerToken>[0]) {
-    return this.reviews.forAttraction(parse(listSchema, query).attraction, this.auth.userForToken(bearerToken(req)));
+    const viewer = this.mediator.send(new FindSessionUserQuery(bearerToken(req)));
+    return this.mediator.send(new ListReviewsQuery(parse(listSchema, query).attraction, viewer));
   }
 
   @Post()
   @UseGuards(AuthGuard)
   save(@CurrentUser() user: User, @Body() body: unknown) {
-    return this.reviews.save(user, parse(reviewSchema, body));
+    return this.mediator.send(new SaveReviewCommand(user, parse(reviewSchema, body)));
   }
 
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(AuthGuard)
   remove(@CurrentUser() user: User, @Param('id') id: string) {
-    this.reviews.remove(user, id);
+    this.mediator.send(new DeleteReviewCommand(user, id));
   }
 }

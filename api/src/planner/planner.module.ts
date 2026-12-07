@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AttractionsModule } from '../attractions/attractions.module';
+import { FindAlternativesHandler } from './handlers/find-alternatives.handler';
+import { GeneratePlanHandler } from './handlers/generate-plan.handler';
+import { ReschedulePlanHandler } from './handlers/reschedule-plan.handler';
 import { PlannerController } from './planner.controller';
-import { PlannerService } from './planner.service';
 
+// Other modules reach this one only through the mediator: GeneratePlanQuery (assistant), ReschedulePlanQuery (trips).
 @Module({
-  imports: [AttractionsModule],
   controllers: [PlannerController],
-  providers: [PlannerService],
-  exports: [PlannerService],
+  providers: [GeneratePlanHandler, ReschedulePlanHandler, FindAlternativesHandler],
 })
 export class PlannerModule {}

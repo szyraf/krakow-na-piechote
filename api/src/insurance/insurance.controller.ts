@@ -1,7 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { parse } from '../common';
-import { InsuranceService } from './insurance.service';
+import { Mediator } from '../mediator/mediator';
+import { ListInsurancePlansQuery } from './handlers/list-insurance-plans.handler';
 
 // Query values arrive as text, so the ranges (1-20 people, 1-30 days) are checked by pattern.
 const querySchema = z.object({
@@ -11,11 +12,11 @@ const querySchema = z.object({
 
 @Controller('insurance')
 export class InsuranceController {
-  constructor(private readonly insurance: InsuranceService) {}
+  constructor(private readonly mediator: Mediator) {}
 
   @Get()
   list(@Query() query: unknown) {
     const { people, days } = parse(querySchema, query);
-    return this.insurance.list(people ? Number(people) : undefined, days ? Number(days) : undefined);
+    return this.mediator.send(new ListInsurancePlansQuery(people ? Number(people) : undefined, days ? Number(days) : undefined));
   }
 }

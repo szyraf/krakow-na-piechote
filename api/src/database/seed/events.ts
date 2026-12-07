@@ -1,4 +1,4 @@
-import type { EventItem } from '../../contract';
+import type { EventItem } from '../../attractions/attractions.contract';
 
 // weekday: null = every day, 1 = Monday.
 export const events: EventItem[] = [

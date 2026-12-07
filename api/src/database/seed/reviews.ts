@@ -1,4 +1,4 @@
-import type { ReviewTag } from '../../contract';
+import type { ReviewTag } from '../../reviews/reviews.contract';
 import type { StoredReview } from '../tables';
 import { checkedAt } from './attractions';
 

@@ -11,7 +11,8 @@ import {
   walkMinutes,
   weekdayOf,
 } from '../common';
-import type { Attraction, EventItem, Plan, PlanDay, PlanItem, PlanRequest } from '../contract';
+import type { Attraction, EventItem } from '../attractions/attractions.contract';
+import type { Plan, PlanDay, PlanItem, PlanRequest } from './planner.contract';
 
 // Pure functions: no database, no randomness, no current time. Same input, same plan.
 // `catalog` is always the list of active attractions in data order.

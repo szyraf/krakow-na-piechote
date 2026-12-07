@@ -1,23 +1,16 @@
-import type {
-  Attraction,
-  EventItem,
-  InsurancePlan,
-  IsoDate,
-  Money,
-  Order,
-  OrderLine,
-  Plan,
-  PlanRequest,
-  ReviewTag,
-  TicketVariant,
-  DataSource,
-  User,
-} from '../contract';
+import type { Attraction, EventItem } from '../attractions/attractions.contract';
+import type { User } from '../auth/auth.contract';
+import type { InsurancePlan } from '../insurance/insurance.contract';
+import type { Order, OrderLine } from '../orders/orders.contract';
+import type { Plan, PlanRequest } from '../planner/planner.contract';
+import type { ReviewTag } from '../reviews/reviews.contract';
+import type { DataSource, IsoDate, Money } from '../shared.contract';
+import type { TicketVariant } from '../tickets/tickets.contract';
 
-// Rows as stored. Public shapes (contract.ts) are built from these by the services.
+// Rows as stored. Public shapes (`<module>.contract.ts`) are built from these by the handlers.
 
 export type StoredUser = User & { salt: string; hash: string };
-export type StoredSession = { tokenHash: string; userId: string; expiresAt: string };
+type StoredSession = { tokenHash: string; userId: string; expiresAt: string };
 export type StoredOffer = {
   id: string; // `${attractionSlug}-${variant}`
   attractionSlug: string;

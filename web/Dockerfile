@@ -1,10 +1,11 @@
-# Build context is the repository root: the web app imports types from api/src/contract.ts.
+# Build context is the repository root: the web app imports types from api/src/contract.ts,
+# which re-exports the `*.contract.ts` file of every API module, so the whole source folder is copied.
 FROM node:22-alpine
 WORKDIR /repo/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
-COPY api/src/contract.ts /repo/api/src/contract.ts
+COPY api/src /repo/api/src
 # The path the app is served under and its public address: see web/next.config.ts.
 # ENV, not only a build argument: the server reads the same config again when it starts.
 ARG BASE_PATH=""
